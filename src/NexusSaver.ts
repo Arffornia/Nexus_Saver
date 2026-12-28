@@ -44,6 +44,7 @@ export class NexusSaver {
     /**
      * Writes `content` to a temporary file in the same directory, flushes it to disk, then renames it
      * over `filePath`. A crash mid-write leaves the previous file intact instead of a truncated one.
+     * The rename also replaces the file's rights: owner-only, since the file can hold a sign-in token.
      */
     private static writeFileAtomic(filePath: string, content: string): void {
         const tmpPath = path.join(
@@ -52,7 +53,7 @@ export class NexusSaver {
         );
 
         try {
-            const fd = fs.openSync(tmpPath, 'w');
+            const fd = fs.openSync(tmpPath, 'w', 0o600);
             try {
                 fs.writeFileSync(fd, content);
                 fs.fsyncSync(fd);

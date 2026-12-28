@@ -56,6 +56,24 @@ describe("Atomic writes", () => {
         expect(fs.readdirSync(dir)).toEqual(["launcherOptions.json"]);
     });
 
+    const itPosix = process.platform === "win32" ? it.skip : it;
+    const mode = () => fs.statSync(file()).mode & 0o777;
+
+    itPosix("creates a file that only its owner can read", () => {
+        new NexusSaver(dir);
+
+        expect(mode()).toBe(0o600);
+    });
+
+    itPosix("keeps the file owner-only after a save, and closes one that others could read", async () => {
+        const saver = new NexusSaver(dir);
+        fs.chmodSync(file(), 0o644);
+
+        await saver.save("refresh-token", "secret");
+
+        expect(mode()).toBe(0o600);
+    });
+
     it("never writes the target file in place", async () => {
         const saver = new NexusSaver(dir);
         const writeSpy = jest.spyOn(fs, "writeFileSync");
